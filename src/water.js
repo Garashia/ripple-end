@@ -170,25 +170,33 @@ void main(){
     const tmp=document.createElement('canvas'),s=tmp.getContext('2d',{willReadFrequently:true});
     const C=1024,H=427;tmp.width=C;tmp.height=H;s.drawImage(img,0,0,C,H);
     const sky=s.getImageData(0,0,C,H).data,hash=noise();
-    let a,W,L,raw,pix,map,hot,skyHeight;
-    function prepare(cam){
-      W=Math.floor(min(cv.width,782));L=Math.floor(min(cv.height*(1-cam.horizon),526));
+    const row=new Float32Array(NX*3);
+    let a,W,L,raw,pix,map,hot,skyHeight,depth,rays;
+    function prepare(cam,quality){
+      W=max(1,Math.floor(min(cv.width,782)*quality));
+      L=max(1,Math.floor(min(cv.height*(1-cam.horizon),526)*quality));
       off.width=W;off.height=L;a=off.getContext('2d');raw=a.createImageData(W,L);
-      pix=raw.data;map=new Int32Array(W*L);hot=new Float32Array(W*L);
+      pix=raw.data;map=new Float32Array(W*L);hot=new Float32Array(W*L);
+      depth=new Float32Array(L);rays=new Uint8Array(W*L);
       for(let y=0;y<L;y++){
         const Y=cam.horizon+(1-cam.horizon)*y/L,D=(Y-cam.far)/(cam.near-cam.far),k=(1+D*cam.r)/(1+cam.r);
+        const mz=21.6*D/k;
+        depth[y]=max(0,min(NZ-1.001,mz*S+CZ));
         for(let x=0;x<W;x++){
-          const mx=(x/W-.5)*cam.w*16/(k*cam.width),mz=21.6*D/k;
-          map[y*W+x]=(max(0,min(NZ-1,(mz*S+CZ)|0))*NX + max(0,min(NX-1,(mx*S+CX)|0)))*4;
+          const mx=(x/W-.5)*cam.w*16/(k*cam.width);
+          map[y*W+x]=max(0,min(NX-1.001,mx*S+CX));
           hot[y*W+x]=Math.exp(-abs(cam.skyCenter+(x/W-.5)*cam.skyWidth-.787)/(.027+y/L*.102));
+          const p=mx*2.18,q=mz*1.8;
+          const caustic=abs(sin(p+sin(q*1.58))+.82*sin(q+cos(p*1.69))+.45*cos(q*.67+p));
+          rays[y*W+x]=max(0,1-caustic)**7*62*(y/L)**2
         }
       }
       skyHeight=Math.ceil(cv.height*cam.horizon);
     }
     let last='';
-    return (cam,t,water,stage,energy)=>{
-      const key=cv.width+','+cv.height;
-      if(last!==key){prepare(cam);last=key}
+    return (cam,t,water,stage,energy,quality=1)=>{
+      const key=cv.width+','+cv.height+','+quality;
+      if(last!==key){prepare(cam,quality);last=key}
       const wave=water.pack();
       const w=img.naturalWidth,h=img.naturalHeight;
       g.drawImage(img,w*(cam.skyCenter-.5*cam.skyWidth),h*cam.skyTop,w*cam.skyWidth,h*(.845-cam.skyTop),0,0,cv.width,skyHeight+1);
@@ -196,15 +204,26 @@ void main(){
         const d=y/L,d1=sqrt(d),by=H*(.845-.77*d**.7),q=t*1.2+y*.4;
         const s=sin(q+cos(y*.13-t*.85)),factor=.21+.54*d1;
         const vert=1-.18*d**4,haze=10*Math.exp(-26*d);
+        // Interpolate in depth just once per scanline to avoid rectangular
+        // highlights and keep the software path inexpensive.
+        const level=depth[y]|0,fz=depth[y]-level;
+        for(let k=0;k<NX;k++){
+          const j=(level*NX+k)*4,next=j+NX*4;
+          row[3*k]=(wave[j]*(1-fz)+wave[next]*fz-128)/127;
+          row[3*k+1]=(wave[j+1]*(1-fz)+wave[next+1]*fz-128)/127;
+          row[3*k+2]=(wave[j+3]*(1-fz)+wave[next+3]*fz)*.68
+        }
         for(let x=0;x<W;x++){
-          const i=y*W+x,j=i*4,wi=map[i],dx=(wave[wi]-128)/127,dz=(wave[wi+1]-128)/127;
-          const hidx=((y*407+(x/8+.42*s|0))&65535)*4;
-          const noise=(hash[hidx]-128)*.004*s+(hash[((i*29)&65535)*4+1]-128)*.0013;
+          const i=y*W+x,j=i*4,col=map[i]|0,wi=3*col,fx=map[i]-col;
+          const dx=row[wi]*(1-fx)+row[wi+3]*fx,dz=row[wi+1]*(1-fx)+row[wi+4]*fx;
+          const foam=row[wi+2]*(1-fx)+row[wi+5]*fx;
+          const u0=x/7+.7*s+3,n=u0|0,frac=u0-n,hidx=((y*407+n)&65535)*4;
+          const noise=(hash[hidx]*(1-frac)+hash[(hidx+4)&262143]*frac-128)*.0043*s+(hash[((i*29)&65535)*4+1]-128)*.001;
           const u=cam.skyCenter+(x/W-.5)*cam.skyWidth+noise*.025+dx*.09;
           const o=4*(clampI(u*C,C)+clampI(by+(noise*.105*d1+dz*.21)*H,H)*C);
           const rim=min(1,dx*dx+dz*dz);
-          const shine=(noise>.47?(noise-.47)*726:0)+hot[i]*(49+max(0,noise)*463)+wave[wi+3]*.75+rim*150;
-          const f=noise*26+dz*34+energy*11+haze;
+          const shine=(noise>.44?(noise-.44)*655:0)+hot[i]*(49+max(0,noise)*463)+foam+rim*159;
+          const f=noise*28+dz*34+energy*11+haze+rays[i]*(.52+noise+.13*s);
           pix[j]=(sky[o]*(1-factor)+(70-56*d)*factor+shine+f+(stage===1?36:0))*vert;
           pix[j+1]=(sky[o+1]*(1-factor)+(182-94*d)*factor+shine+f*1.6+(stage===1?-16:0))*vert;
           pix[j+2]=(sky[o+2]*(1-factor)+(242-67*d)*factor+shine+f*1.65)*vert;

@@ -265,17 +265,46 @@ const SkyCourt=(()=>{
         g.restore()
       }
       glow(u.x,u.y,r*2.67,r*2.67,'#fff5bc',.69);
+      if(game.charge===100){
+        const arc=r*(1.38+.13*sin(6*t));
+        oval(u.x,u.y,arc,arc,'#fffeeaec',1.28);
+        for(let i=0;i<3;i++){
+          const angle=t*3+i*tau/3;
+          star(u.x+arc*cos(angle),u.y+arc*sin(angle),r*.3,'#ffffea',angle)
+        }
+      }
       const a=g.createRadialGradient(u.x-r*.33,u.y-r*.47,0,u.x,u.y,r);
       for(const [n,c] of [[0,'#fff'],[.24,'#fff'],[.47,'#fffeed'],[.66,'#fff0aa'],[.82,'#ffad72'],[.94,'#ed6e94'],[1,'#fff']])a.addColorStop(n,c);
       oval(u.x,u.y,r,r,a);oval(u.x,u.y,r,r,'#fffce9',max(1.1,r*.075));
       star(u.x-r*.57,u.y-r*.72,r*.5,'#fff',.24)
+    }
+    function jet(a,tip,r,col){
+      const age=a.t/a.apex,stay=clamp(1.14-age,0,1);
+      if(stay>0&&!still){
+        // Reconstruct the stream in world space behind its leading bead.
+        const length=min(a.t,.36)*stay**.56;
+        const pts=[tip];
+        for(let i=1;i<=7;i++){
+          const d=length*i/7;
+          pts.push(at(a.x-a.u*d,a.z-a.v*d,max(0,a.h-(a.w-9.6*Tide.DT)*d-9.6*d*d)))
+        }
+        g.save();g.globalAlpha=stay**.53;
+        line(pts,col+'7c',r*2.14);
+        line(pts,'#89e0ffbc',r*1.25);
+        line(pts,'#ffffffea',max(.83,r*.64));
+        g.restore()
+      }
+      oval(tip.x,tip.y,r,r*1.12,'#80cef8d1');
+      oval(tip.x,tip.y,r,r*1.12,'#fbffffdd',.85);
+      oval(tip.x-r*.16,tip.y-r*.26,r*.66,r*.71,'#fff')
     }
     function particles(){
       for(const a of fx.drops){
         const p=at(a.x,a.z,a.h);
         if(p.x<-20||p.x>w+20||p.y<-24||p.y>h+24)continue;
         const r=max(.81,p.k*a.size),col=Rain.colors[a.tone];
-        if(a.shard){
+        if(a.jet)jet(a,p,r,col);
+        else if(a.shard){
           const v=a.theta,ct=cos(v),st=sin(v),m=.56*sin(v*1.15);
           const vertices=[[r*ct,0,-r*st],[-st*r*.58,r*m,-ct*r*.58],[-r*ct,0,r*st],[0,-r*.45,st*r*.3]];
           const pts=vertices.map(([x,y,z])=>at(a.x+x/p.k,a.z+z/p.k,a.h+y/p.k));
@@ -334,14 +363,18 @@ const SkyCourt=(()=>{
       g.lineJoin='round';g.lineCap='round';
       g.save();
       if(!still&&fx.shake>.002)g.translate(fx.shake*cam.scale*sin(t*151),fx.shake*cam.scale*cos(t*103)*.58);
-      field();
+      const fade=1-clamp((fx.since-.18)/.89,0,1);
+      const solid=['bloom','clear','end'].includes(game.state)?fade:1;
+      g.save();g.globalAlpha=solid;
+      if(solid>0)field();
       const open=game.blocks.filter(b=>b.alive);
       for(const b of open)under(b);
-      under(game.bat,true);
+      if(solid>0)under(game.bat,true);
+      g.restore();
       waves();
       for(const b of open)block(b);
       crowns();
-      paddle(game.bat);
+      if(solid>0){g.save();g.globalAlpha=solid;paddle(game.bat);g.restore()}
       particles();
       if(game.state==='play'||game.state==='ready')ball();
       if(fx.halo>.01){
@@ -349,7 +382,7 @@ const SkyCourt=(()=>{
         const p=at(fx.lastX,fx.lastZ,.62);
         glow(p.x,p.y,w*.65,h*.21,'#c7faff',fx.halo*.85);
         glow(p.x,p.y,w*.21,h*.55,'#fff7fb',fx.halo*.75);
-        star(p.x,p.y,fx.halo*h*.31,'rgba(255,255,255,.76)',0,.76);
+        star(p.x,p.y,fx.halo*h*.25,'rgba(255,255,255,.62)',0,.76);
         g.restore()
       }
       g.restore();
@@ -358,12 +391,16 @@ const SkyCourt=(()=>{
         g.fillStyle='rgba(255,253,251,'+fx.flash*.87+')';g.fillRect(0,0,w,h)
       }
       g.save();g.textAlign='center';g.lineWidth=2.4;
-      g.font='600 '+clamp(h*.022,12,20)+'px Georgia,serif';
       g.shadowBlur=4;g.shadowColor='#345581';g.strokeStyle='#26548db3';g.fillStyle='#fffdfb';
       for(const a of fx.words){
-        const p=at(a.x,a.z,1.08+a.t*1.48);
+        const p=at(a.x,a.z,(a.pulse?2.5:1.08)+a.t*1.48);
+        const size=clamp(min(w*.038,h*.023),12,20)*(a.pulse?1.28:1);
+        const label='+'+a.value;
+        g.font='600 '+size+'px Georgia,serif';
+        g.fillStyle=a.pulse?'#fff4b7':'#fffdfb';
+        p.x=clamp(p.x,size*1.8,w-size*1.8);
         g.globalAlpha=clamp((.76-a.t)*2.86,0,1);
-        g.strokeText(a.text,p.x,p.y);g.fillText(a.text,p.x,p.y)
+        g.strokeText(label,p.x,p.y);g.fillText(label,p.x,p.y)
       }
       g.restore()
     }

@@ -85,7 +85,7 @@ const Tide = (() => {
       if(!byPulse)this.charge=min(100,this.charge+(b.core?32:13));
       this.emit('break',b.x,b.z,{b,byPulse,reward,combo:this.combo,power:this.speed()/12});
       if(!this.remaining){
-        this.pulse=null;this.state='bloom';this.delay=1.32;
+        this.pulse=null;this.state='bloom';this.delay=this.stage===chapters.length-1?2.56:1.93;
         this.emit('finish',b.x,b.z)
       }
     }

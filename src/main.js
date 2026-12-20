@@ -8,7 +8,7 @@
   const smallMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
   let waterCV=$('sea'),surface=new Sea.Surface(),fx=new Rain.Effects(surface);
   let best=0,before=0,sound=false,render,cam,seaDraw,pixelRatio=1,waterRatio=1,loaded=false;
-  let firstFrame=true,then=0,acc=0,paintedAt=0,quality=1,slowFrames=0;
+  let firstFrame=true,then=0,acc=0,paintedAt=0,quality=1,slowFrames=0,software=false,seaAt=0;
   let mode='',held=new Set(),hand=null,comboAt=0;
   try{best=clamp(Number(localStorage.getItem(key))||0,0,99999999)}catch{}
   const game=new Game((kind,x,z,d)=>{
@@ -25,14 +25,14 @@
     game.aim(game.goal);game.bat.x=clamp(game.bat.x,-B+game.bat.hx,B-game.bat.hx);
     pixelRatio=clamp(minimum(2,devicePixelRatio||1,Math.sqrt(2800000/(w*h))),.7,2);
     court.width=Math.round(w*pixelRatio);court.height=Math.round(h*pixelRatio);
-    waterRatio=clamp(minimum(pixelRatio,Math.sqrt(1530000/(w*h)))*quality,.52,2);
+    waterRatio=clamp(minimum(pixelRatio,Math.sqrt(1530000/(w*h)))*(software?1:quality),.52,2);
     waterCV.width=Math.round(w*waterRatio);waterCV.height=Math.round(h*waterRatio);
     firstFrame=true;
     function minimum(...args){return Math.min(...args)}
   }
   function fallback(){
     const c=document.createElement('canvas');c.id='sea';c.setAttribute('aria-hidden','true');
-    waterCV.replaceWith(c);waterCV=c;seaDraw=Sea.cpu(c,sky);resize()
+    waterCV.replaceWith(c);waterCV=c;software=true;seaDraw=Sea.cpu(c,sky);resize()
   }
   function init(){
     if(loaded)return;
@@ -173,7 +173,9 @@
     if(!firstFrame&&game.state!=='play'&&now-paintedAt<1000/32)return;
     const raw=then?Math.max(0,(now-then)/1000):0;then=now;paintedAt=now;
     if(game.state==='play'&&raw>.039)slowFrames++;else slowFrames=Math.max(0,slowFrames-1);
-    if(slowFrames>=14&&quality>.6){quality*=.77;slowFrames=0;resize()}
+    if(slowFrames>=14&&quality>.6){
+      quality*=.77;slowFrames=0;if(!software)resize()
+    }
     if(!game.paused){
       const dt=Math.min(.086,raw);
       fx.slow=Math.max(0,fx.slow-dt);
@@ -184,7 +186,10 @@
       music.ambient(game.stage)
     }
     update();
-    seaDraw(cam,smallMotion.matches?1:fx.time,surface,game.stage,game.charge*.01);
+    if(!software||firstFrame||now-seaAt>=31){
+      seaDraw(cam,smallMotion.matches?1:fx.time,surface,game.stage,game.charge*.01,quality);
+      seaAt=now
+    }
     render.draw(game,fx,surface,smallMotion.matches,pixelRatio);firstFrame=false
   }
 })();

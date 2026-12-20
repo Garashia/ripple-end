@@ -36,7 +36,7 @@ test('wave spreads in order, cannot double-score, and a final wave wins before t
  const score=g.score,b=g.blocks[1];g.break(b);assert.equal(g.score,score);
  g.lives=1;Object.assign(g.ball,{x:6,z:21.6,u:0,v:1});g.charge=100;g.action();
  assert.equal(g.charge,0);assert.equal(g.remaining,1);step(g,.25);assert.equal(g.state,'sink');
- step(g,3);assert.equal(g.state,'end');assert.equal(g.remaining,0);
+ step(g,4.5);assert.equal(g.state,'end');assert.equal(g.remaining,0);
 });
 test('complete the three layouts with real controls, with or without pressure',()=>{
  for(const burst of [true,false])for(const mobile of [true,false])for(const stage of [0,1,2]){
@@ -84,4 +84,32 @@ test('phone and desktop projection agree with paddle input',()=>{
   }
   assert.ok(camera.at(0,0).y>h*camera.horizon);assert.ok(camera.at(0,T.Z).y<h)
  }
+});
+test('one shockwave has one total, and the next shockwave starts at zero',()=>{
+ const f=new F.Effects(new S.Surface());
+ f.event('pulse',2,5);
+ for(let j=1;j<=7;j++)f.event('break',j,7,{combo:j,reward:75+25*j,byPulse:true});
+ assert.equal(f.words.length,1);
+ assert.equal(f.words[0].value,1225);
+ f.event('pulse',-3,5);
+ f.event('break',-3,7,{combo:1,reward:100,byPulse:true});
+ assert.deepEqual(f.words.map(w=>w.value),[1225,100]);
+});
+test('the final glass launches jets, sends three echoes, and settles before the end screen',()=>{
+ const f=new F.Effects(new S.Surface()),g=new T.Game((...e)=>f.event(...e));
+ g.start(2,0);
+ for(const b of g.blocks.slice(1))b.alive=false;
+ g.remaining=1;g.break(g.blocks[0]);
+ assert.equal(g.state,'bloom');
+ assert.ok(f.drops.some(d=>d.jet));
+ const echoes=[f.echo];
+ f.ambient=6;
+ for(let i=0;i<310;i++){
+   g.step(T.DT);f.update(T.DT,g);
+   if(f.echo!==echoes.at(-1))echoes.push(f.echo);
+   assert.ok(f.drops.length<=560)
+ }
+ assert.deepEqual(echoes,[3,2,1,0]);assert.equal(g.state,'end');
+ assert.equal(f.drops.length,0);assert.equal(f.crowns.length,0);assert.equal(f.words.length,0);
+ assert.ok(f.flash<.001)
 });
