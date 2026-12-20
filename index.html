@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6093d8">
+<meta name="description" content="水の上に浮かぶガラスの世界。球を返し、波を重ねて、すべてのブロックを壊そう。">
+<title>水鏡の終点  |  RIPPLE END</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234776bd'/%3E%3Cellipse cx='32' cy='43' rx='26' ry='9' fill='none' stroke='white' stroke-width='2'/%3E%3Cpath d='M32 5Q33 24 48 26Q33 28 32 45Q30 28 16 26Q31 24 32 5' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app" aria-label="水鏡の終点">
+  <canvas id="sea" aria-hidden="true"></canvas>
+  <canvas id="game" aria-label="3Dブロック崩し。左右に動かして球を返し、ブロックをすべて壊そう。"></canvas>
+  <div id="vignette"></div>
+  <header id="head">
+    <div id="logo">
+      <svg viewBox="0 0 66 65" aria-hidden="true" fill="none" stroke="currentColor">
+        <ellipse cx="32" cy="45" rx="30" ry="9" stroke-width="1.25"/>
+        <ellipse cx="32" cy="43" rx="21" ry="6.3" opacity=".9"/>
+        <path d="M19 54Q32 62 46 54M7 39Q-2 45 11 52M52 37Q72 45 53 53" stroke-width=".8"/>
+        <path d="M32 1Q33 23 47 25Q33 27 32 47Q31 27 17 25Q31 23 32 1M50 7Q51 14 57 15Q51 16 50 23Q49 16 43 15Q49 14 50 7" fill="currentColor" stroke-width=".6"/>
+        <path d="M10 30L18 30M14 26L14 34M12 32L16 28M12 28L16 32"/>
+      </svg>
+      <h1>水鏡の終点<small>RIPPLE END</small></h1>
+    </div>
+    <div id="chapter"><div><i></i> STAGE <strong id="stageNo">01</strong><span>/ 03</span><i></i></div><b id="stageTitle">八月の水面</b></div>
+    <div class="tools">
+      <button id="audio" aria-label="音をオンにする" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="on" d="M15 8Q19 12 15 16M18 5Q25 12 18 19"/><path class="off" d="M16 10L21 15M16 15L21 10"/></svg>
+      </button>
+      <button id="pause" aria-label="一時停止と遊び方"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8V18.2M15.5 5.8V18.2" stroke-width="3.4"/></svg></button>
+    </div>
+  </header>
+  <div id="combo" hidden><strong id="streak">2</strong><small>CHAIN</small></div>
+  <footer id="panel">
+    <div class="tally">
+      <div><small>SCORE</small><strong id="score">000000</strong></div>
+      <div class="record"><small>BEST</small><strong id="record">000000</strong></div>
+    </div>
+    <div class="action">
+      <button id="fire" class="glass" aria-label="球を放つ"><i class="diamond"></i><span id="serve">球を放つ</span><i class="diamond"></i></button>
+      <div id="guide"><span class="touch">左右にドラッグで移動</span><span class="keys">← → で移動　 SPACE で発射</span></div>
+      <button id="burst" hidden disabled>
+        <span class="charge"><svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 2C9 6 3 12 3 16A7 7 0 0 0 17 16C17 12 11 6 10 2Z"/><path d="M6 16Q6 19 9 19.8"/></svg><b id="label">水圧</b><span id="percent">0%</span></span>
+        <span class="track"><i id="pressure"></i></span>
+      </button>
+    </div>
+    <div class="tally right">
+      <div class="count"><small>BLOCKS</small><strong><span id="left">43</span><em id="total"> / 43</em></strong></div>
+      <div class="life"><small>LIFE</small><span id="life" aria-label="残機 3"><i></i><i></i><i></i></span></div>
+    </div>
+  </footer>
+  <div id="veil" hidden>
+    <section id="message" role="dialog" aria-modal="true" aria-labelledby="headline">
+      <div id="epigraph"></div><h2 id="headline"></h2><p id="poem"></p>
+      <div id="help">
+        <p>左右にドラッグ、マウス、または ← → でパドルを動かします。端で返すほど球が斜めに飛びます。</p>
+        <p>タップか Space で発射。水圧が満ちたら「水圧解放」か Space で、球から衝撃波を放てます。</p>
+      </div>
+      <div id="stats" hidden></div>
+      <button class="glass" id="next"></button>
+      <button id="again">この面をやり直す</button>
+    </section>
+  </div>
+  <div id="loading" role="status">水面を描いています</div>
+  <noscript>JavaScript をオンにすると遊べます。</noscript>
+</main>
+<script src="src/game.js"></script>
+<script src="src/water.js"></script>
+<script src="src/effects.js"></script>
+<script src="src/scene.js"></script>
+<script src="src/music.js"></script>
+<script src="src/main.js"></script>
+</body></html>
