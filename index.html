@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#6093d8">
-<meta name="description" content="水の上に浮かぶガラスの世界。球を返し、波を重ねて、すべてのブロックを壊そう。">
+<meta name="description" content="全3ステージの3Dブロック崩し。パドルで球を返し、ブロックをすべて壊すとクリア。">
 <title>水鏡の終点  |  RIPPLE END</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234776bd'/%3E%3Cellipse cx='32' cy='43' rx='26' ry='9' fill='none' stroke='white' stroke-width='2'/%3E%3Cpath d='M32 5Q33 24 48 26Q33 28 32 45Q30 28 16 26Q31 24 32 5' fill='white'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <main id="app" aria-label="水鏡の終点">
@@ -25,7 +25,7 @@
       </svg>
       <h1>水鏡の終点<small>RIPPLE END</small></h1>
     </div>
-    <div id="chapter"><div><i></i> STAGE <strong id="stageNo">01</strong><span>/ 03</span><i></i></div><b id="stageTitle">八月の水面</b></div>
+    <div id="chapter"><div><i></i> STAGE <strong id="stageNo">01</strong><span>/ 03</span><i></i></div></div>
     <div class="tools">
       <button id="audio" aria-label="音をオンにする" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="on" d="M15 8Q19 12 15 16M18 5Q25 12 18 19"/><path class="off" d="M16 10L21 15M16 15L21 10"/></svg>
@@ -54,23 +54,28 @@
   </footer>
   <div id="veil" hidden>
     <section id="message" role="dialog" aria-modal="true" aria-labelledby="headline">
-      <div id="epigraph"></div><h2 id="headline"></h2><p id="poem"></p>
+      <div id="stageInfo"></div><h2 id="headline"></h2>
       <div id="help">
+        <p>ブロックをすべて壊すとクリアです。</p>
         <p>左右にドラッグ、マウス、または ← → でパドルを動かします。端で返すほど球が斜めに飛びます。</p>
         <p>タップか Space で発射。水圧が満ちたら「水圧解放」か Space で、球から衝撃波を放てます。</p>
       </div>
-      <div id="stats" hidden></div>
+      <dl id="stats" hidden>
+        <dt>合計スコア</dt><dd id="resultScore"></dd>
+        <dt>この面の破壊数</dt><dd id="resultBlocks"></dd>
+        <dt>この面の最大連鎖</dt><dd id="resultChain"></dd>
+      </dl>
       <button class="glass" id="next"></button>
       <button id="again">この面をやり直す</button>
     </section>
   </div>
-  <div id="loading" role="status">水面を描いています</div>
+  <div id="loading" role="status">読み込み中</div>
   <noscript>JavaScript をオンにすると遊べます。</noscript>
 </main>
-<script src="src/game.js?v=2"></script>
+<script src="src/game.js?v=3"></script>
 <script src="src/water.js?v=2"></script>
 <script src="src/effects.js?v=2"></script>
 <script src="src/scene.js?v=2"></script>
 <script src="src/music.js?v=2"></script>
-<script src="src/main.js?v=2"></script>
+<script src="src/main.js?v=3"></script>
 </body></html>

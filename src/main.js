@@ -43,7 +43,7 @@
     loaded=true;resize();$('loading').hidden=true;requestAnimationFrame(frame)
   }
   sky.onload=init;
-  sky.onerror=()=>{text('loading','空を読み込めませんでした。もう一度開いてください。')};
+  sky.onerror=()=>{text('loading','背景の読み込みに失敗しました。ページを再読み込みしてください。')};
   sky.src='assets/august.webp';
   const setSound=on=>{
     sound=music.set(on);$('audio').setAttribute('aria-pressed',String(sound));
@@ -136,13 +136,13 @@
     $('fire').hidden=$('guide').hidden=next!=='ready';
     $('burst').hidden=next!=='play';$('pause').disabled=next==='bloom';
     if(open){
-      const part=chapters[game.stage];
-      text('epigraph',paused?'PAUSE':lost?'GAME OVER':won?'ALL CLEAR':'STAGE CLEAR');
-      text('headline',paused?'一時停止':lost?'水面の向こうへ':won?'水鏡の終点':part.name);
-      text('poem',paused?'球を返して、すべてのブロックを壊そう。':lost?'球が尽きました。この面の最初から再挑戦できます。':part.line);
+      text('stageInfo','STAGE '+String(game.stage+1).padStart(2,'0')+' / '+String(chapters.length).padStart(2,'0'));
+      text('headline',paused?'一時停止':lost?'ゲームオーバー':won?'全ステージクリア':'ステージクリア');
       $('help').hidden=!paused;$('stats').hidden=paused;$('again').hidden=!paused;
-      text('stats','SCORE　'+padded(game.score)+'　 /　 '+game.streak+' CHAIN');
-      text('next',paused?'再開する':lost?'もう一度':won?'最初から遊ぶ':'次の水面へ');
+      text('resultScore',padded(game.score));
+      text('resultBlocks',game.count+' / '+game.blocks.length);
+      text('resultChain',game.streak);
+      text('next',paused?'再開する':lost?'この面をやり直す':won?'最初から遊ぶ':'次のステージへ');
       if(!paused)reset()
     }
     if(!open&&$('veil').contains(document.activeElement))document.activeElement.blur()
@@ -150,7 +150,7 @@
   function update(){
     const next=game.paused?'pause':game.state;
     if(next!==mode)panel(next);
-    text('stageNo','0'+(game.stage+1));text('stageTitle',chapters[game.stage].name);
+    text('stageNo',String(game.stage+1).padStart(2,'0'));
     text('score',padded(game.score));text('record',padded(best));
     text('left',String(game.remaining).padStart(2,'0'));text('total',' / '+game.blocks.length);
     if($('life').dataset.count!==String(game.lives)){
