@@ -31,3 +31,9 @@
 ルートを静的サーバーで配信します。ローカルでは `python3 -m http.server 8000` で起動できます。端末サイズは [表示テスト](tests/layout.html) で確認できます。
 
 Node.js 22以降で `node --test tests/*.test.cjs` を実行します。単体で開けるHTMLは `node offline.cjs` で出力できます。
+
+## 制作について / AI-generated project
+
+本プロジェクトは、Garashia の指示に基づき、ChatGPT（OpenAI）が生成・実装しました。
+
+This project was generated and developed by ChatGPT (OpenAI) following Garashia's directions.
